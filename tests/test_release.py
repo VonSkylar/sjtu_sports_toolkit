@@ -34,6 +34,13 @@ class Release(unittest.TestCase):
         self.assertEqual(json.loads(request.call_args.kwargs["data"]),{"publishType":"STAGED_PUBLISH"})
 
     @patch.object(store,"request")
+    def test_upload_only(self,request):
+        request.side_effect=[{"name":RESOURCE},{"name":RESOURCE,"uploadState":"SUCCEEDED"}]
+        store.submit(RESOURCE,"test",self.zip,"STAGED_PUBLISH",upload_only=True)
+        self.assertEqual(request.call_count,2)
+        self.assertTrue(request.call_args.args[0].endswith(":upload"))
+
+    @patch.object(store,"request")
     def test_block_pending_or_approved(self,request):
         for state in ("PENDING_REVIEW","STAGED"):
             request.return_value={"name":RESOURCE,"submittedItemRevisionStatus":{"state":state}}

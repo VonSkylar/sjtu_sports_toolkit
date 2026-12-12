@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: Package, check the Google connection, or submit for review
+        description: Package, check the Google connection, upload a draft, or submit for review
         type: choice
-        options: [package, check, submit]
+        options: [package, check, upload, submit]
         default: package
 
 permissions: {}
@@ -53,7 +53,7 @@ jobs:
 
   store:
     name: Chrome Web Store
-    if: inputs.operation == 'check' || inputs.operation == 'submit'
+    if: inputs.operation == 'check' || inputs.operation == 'upload' || inputs.operation == 'submit'
     needs: package
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -89,12 +89,12 @@ jobs:
         with:
           python-version: '3.12'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        if: inputs.operation == 'submit'
+        if: inputs.operation == 'submit' || inputs.operation == 'upload'
         with:
           name: chrome-web-store-package
           path: dist
       - name: Verify package checksum
-        if: inputs.operation == 'submit'
+        if: inputs.operation == 'submit' || inputs.operation == 'upload'
         run: cd dist && sha256sum --check SHA256SUMS
       - name: Authenticate to Google
         id: auth
@@ -111,6 +111,12 @@ jobs:
         env:
           CWS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: python publish_store.py check
+      - name: Update draft only
+        if: inputs.operation == 'upload'
+        env:
+          CWS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          CWS_ARCHIVE: ${{ needs.package.outputs.archive }}
+        run: python publish_store.py upload "dist/$CWS_ARCHIVE"
       - name: Upload the package and submit for review
         if: inputs.operation == 'submit'
         env:

@@ -3,7 +3,7 @@
 body{margin:auto;max-width:1080px;padding:14px}
 header,.row,.check{display:flex;align-items:center;gap:9px;justify-content:space-between}
 header{padding:4px 3px 16px;justify-content:flex-start}
-.logo{background:#006d60;color:white;border-radius:13px;width:42px;height:42px;transform:rotate(-6deg)}
+.logo{width:42px;height:42px}
 h1,h2,p{margin:0}h1{font-size:18px;letter-spacing:1px}h2{font-size:15px}
 a{margin-left:auto;color:var(--accent);text-decoration:none;font-size:12px}
 main,.column,section,label,.pair,.choices,.tabs{display:grid;min-width:0;gap:10px}

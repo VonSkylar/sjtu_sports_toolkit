@@ -67,7 +67,7 @@ def wait_for_upload(resource, token):
     raise RuntimeError("Chrome Web Store is still processing the upload. Check Package in the dashboard before retrying.")
 
 
-def submit(resource, token, archive, publish_type):
+def submit(resource, token, archive, publish_type, *, upload_only=False):
     with ZipFile(archive) as package:
         manifest = json.loads(package.read("manifest.json"))
     if manifest.get("name") != "通用抢场器" or publish_type != "STAGED_PUBLISH":
@@ -99,6 +99,8 @@ def submit(resource, token, archive, publish_type):
         raise RuntimeError(f"Chrome Web Store upload did not succeed: {upload_state}")
     print(f"Upload accepted for {version}.", flush=True)
 
+    if upload_only:
+        return
     result = request(
         f"/v2/{resource}:publish", token,
         data=json.dumps({"publishType": publish_type}).encode("utf-8"),
@@ -113,6 +115,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check", help="read the listing status")
+    upload = commands.add_parser("upload", help="update the draft ZIP without submitting it")
+    upload.add_argument("archive", type=Path)
+    upload.set_defaults(publish_type="STAGED_PUBLISH")
     publish = commands.add_parser("submit", help="upload the ZIP and submit for review")
     publish.add_argument("archive", type=Path)
     publish.add_argument("--publish-type", choices=("STAGED_PUBLISH",), required=True)
@@ -135,7 +140,7 @@ def main():
             published = versions(status, "publishedItemRevisionStatus")
             print(f"Connected to Chrome Web Store listing {item}. Published: {', '.join(published) or 'none'}.")
         else:
-            submit(resource, token, args.archive, args.publish_type)
+            submit(resource, token, args.archive, args.publish_type, upload_only=args.command == "upload")
     except (BadZipFile, KeyError, OSError, RuntimeError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1
