@@ -1,0 +1,51 @@
+import json
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+import publish_store as store
+import package_store
+
+ITEM="bdcnnlcmaejogkddockbmngedjfjcmkh"
+RESOURCE=f"publishers/07608d97-5752-422f-8ee6-3ab78efa7a4f/items/{ITEM}"
+
+
+class Release(unittest.TestCase):
+    def setUp(self):
+        self.zip=package_store.build()
+
+    def test_only_runtime_files(self):
+        with ZipFile(self.zip) as z:
+            self.assertEqual(len(z.namelist()),len(package_store.FILES))
+            self.assertFalse(any("tests/" in n or "tennis." in n for n in z.namelist()))
+            self.assertNotIn("网球经典版",z.read("sidepanel.html").decode())
+        workflow=Path(".github/workflows/chrome-web-store.yml").read_text(encoding="utf8")
+        self.assertIn(ITEM,workflow)
+        self.assertNotIn("DEFAULT_PUBLISH",workflow)
+        self.assertIn("workflow_dispatch:",workflow)
+
+    @patch.object(store,"request")
+    @patch("builtins.print")
+    def test_delayed_review(self,quiet,request):
+        request.side_effect=[{"name":RESOURCE},{"name":RESOURCE,"uploadState":"SUCCEEDED"},
+                             {"name":RESOURCE,"state":"PENDING_REVIEW"}]
+        store.submit(RESOURCE,"test",self.zip,"STAGED_PUBLISH")
+        self.assertEqual(request.call_count,3)
+        self.assertEqual(json.loads(request.call_args.kwargs["data"]),{"publishType":"STAGED_PUBLISH"})
+
+    @patch.object(store,"request")
+    def test_block_pending_or_approved(self,request):
+        for state in ("PENDING_REVIEW","STAGED"):
+            request.return_value={"name":RESOURCE,"submittedItemRevisionStatus":{"state":state}}
+            with self.assertRaises(RuntimeError):
+                store.submit(RESOURCE,"test",self.zip,"STAGED_PUBLISH")
+        self.assertEqual(request.call_count,2)
+
+    @patch.object(store,"request")
+    def test_block_replay_and_immediate_publish(self,request):
+        request.return_value={"name":RESOURCE,"publishedItemRevisionStatus":{"distributionChannels":[{"crxVersion":"65535.0"}]}}
+        with self.assertRaises(RuntimeError):
+            store.submit(RESOURCE,"test",self.zip,"STAGED_PUBLISH")
+        with self.assertRaises(ValueError):
+            store.submit(RESOURCE,"test",self.zip,"DEFAULT_PUBLISH")
+        self.assertEqual(request.call_count,1)

@@ -37,3 +37,12 @@ python -X utf8 extension/tests/browser_smoke.py
 ```
 
 测试使用独立浏览器资料与模拟响应。目录快照在 extension/catalog.json，项目排期适配在 extension/sports.js，控制器与通用界面分别在 extension/controller.js 和 extension/sidepanel.js。
+
+## Chrome 商店审核
+
+- [打开手动工作流](https://github.com/VonSkylar/sjtu_sports_toolkit/actions/workflows/chrome-web-store.yml)，点击 **Run workflow**，选择 **main** 和操作。
+- **package** 仅测试和打包，可下载 ZIP 和 SHA256SUMS。**check** 另用只读令牌检查商店连接和已提交状态。
+- **submit** 用于后续版本。先更新 extension/manifest.json 中的版本号，将代码推送到 main，确认商店后台没有待审核或已批准待发布的版本，再手动运行。工作流会重新测试、打包、核对校验值、上传并申请审核。批准后仍需在[商店后台](https://chrome.google.com/webstore/devconsole/07608d97-5752-422f-8ee6-3ab78efa7a4f/bdcnnlcmaejogkddockbmngedjfjcmkh/edit)手动发布。分发对象由后台的 Distribution 设置决定。
+- 首次提交使用开发者后台已有的草稿。若某次上传成功但提交失败，先查看后台的草稿与状态，避免重复上传。商店说明、图片、隐私披露和测试说明需在后台维护。
+- 仓库变量 CWS_PUBLISHER_ID、CWS_SERVICE_ACCOUNT、CWS_WORKLOAD_IDENTITY_PROVIDER 用于 GitHub OIDC。无需保存密钥。身份绑定限定此仓库 ID、所有者 ID、main 和指定手动工作流。服务账号由同一发布者的扩展共用，应限制可修改 main 和审核工作流的人员。
+- [公开隐私政策](https://gist.github.com/VonSkylar/316f2d538a52089abb65a4730b9f1e13)。本地副本为 PRIVACY.md，更新后需同步到公开页面。
