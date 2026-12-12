@@ -129,7 +129,7 @@ def run():
           return nextDay;
         }""")
         try:
-            expected = panel.evaluate("async now => (await import('./rules.js')).defaultDateText(now)", next_day)
+            expected = panel.evaluate("async now => (await import('../rules.js')).defaultDateText(now)", next_day)
             panel.wait_for_function("date => document.querySelector('[name=dateText]').value === date", arg=expected)
             checked("open sidepanel shows the new default range without a reload", expected != saved["settings"]["monitor"]["dateText"])
         finally:
@@ -186,7 +186,7 @@ def run():
         # Start through the UI, not a direct call to the controller.
         panel.uncheck('[name=venue][value=east]')
         panel.select_option('#monitor-form [name=scope]', "indoor")
-        date = panel.evaluate("async()=>{const r=await import('./rules.js');return r.addDays(r.chinaDate(),1)}")
+        date = panel.evaluate("async()=>{const r=await import('../rules.js');return r.addDays(r.chinaDate(),1)}")
         panel.fill('[name=dateText]', date)
         panel.fill('[name=interval]', "10")
         panel.click("#start")
@@ -271,7 +271,7 @@ def run():
         new_doc=active_worker.evaluate("async id=>(await chrome.tabs.sendMessage(id,{type:'AGENT_HELLO'})).documentId",east_id)
         checked('same-document homepage routing is repaired without reloading the agent',new_doc==old_doc)
         checked('routing repair keeps both venue candidates and makes no order',not any(e['action']=='submit' for e in events))
-        new_date=panel.evaluate("async()=>{const r=await import('./rules.js');return r.addDays(r.chinaDate(),2)}")
+        new_date=panel.evaluate("async()=>{const r=await import('../rules.js');return r.addDays(r.chinaDate(),2)}")
         send("SAVE_SETTINGS",mode="monitor",config={**both,"dateText":new_date})
         wait_for(lambda s:len(s["task"]["slots"])==2 and all(slot["date"]==new_date for slot in s["task"]["slots"]))
         checked("live monitor edits immediately update both venues", True)
@@ -280,12 +280,12 @@ def run():
         # Exercise timed rush with the real wall clock, reload, date discovery and result.
         config.update(outcome="success", rushSlots=[{"hour": 20, "court": 4}, {"hour": 21, "court": 4}])
         east = context.new_page()
-        east.goto(panel.evaluate("async () => (await import('./rules.js')).VENUES.east.url"))
+        east.goto(panel.evaluate("async () => (await import('../rules.js')).VENUES.east.url"))
         events.clear()
         panel.click("#mode-rush")
         panel.select_option('#rush-form [name=submitMode]', "click")
         rush = wait_for(lambda s: s["settings"]["rush"]["submitMode"] == "click")["settings"]["rush"]
-        rush["releaseTime"] = panel.evaluate("async()=>{const r=await import('./rules.js');return r.chinaTime(Date.now()+4000)}")
+        rush["releaseTime"] = panel.evaluate("async()=>{const r=await import('../rules.js');return r.chinaTime(Date.now()+4000)}")
         send("START", mode="rush", config=rush)
         panel.wait_for_function("() => Array.from(document.querySelectorAll('.move-time')).every(button => button.disabled)")
         checked("priority buttons are disabled while the rush is active", True)
@@ -305,7 +305,7 @@ def run():
         events.clear()
         rush = state()["settings"]["rush"]
         rush["submitMode"] = "click"
-        rush["releaseTime"] = panel.evaluate("async()=>{const r=await import('./rules.js');return r.chinaTime(Date.now()+4000)}")
+        rush["releaseTime"] = panel.evaluate("async()=>{const r=await import('../rules.js');return r.chinaTime(Date.now()+4000)}")
         send("START", mode="rush", config=rush)
         result = wait_for(lambda s: not s["task"]["active"] or s["task"]["status"] == "manual", timeout=30)["task"]
         checked("rush recovers from rejected selections left in the order summary", result["status"] == "success")
@@ -325,11 +325,11 @@ def run():
         # Exercise API rush mode end-to-end inside the real Chrome extension.
         import base64
         api_requests.clear()
-        api_mock.update(enabled=True, target_date=panel.evaluate("async()=>(await import('./rules.js')).rushTargetDate()"))
-        east.goto(panel.evaluate("async () => (await import('./rules.js')).VENUES.east.url"))
+        api_mock.update(enabled=True, target_date=panel.evaluate("async()=>(await import('../rules.js')).rushTargetDate()"))
+        east.goto(panel.evaluate("async () => (await import('../rules.js')).VENUES.east.url"))
         panel.select_option('#rush-form [name=submitMode]', "api")
         api_rush = wait_for(lambda s: s["settings"]["rush"]["submitMode"] == "api")["settings"]["rush"]
-        api_rush["releaseTime"] = panel.evaluate("async()=>{const r=await import('./rules.js');return r.chinaTime(Date.now()+2000)}")
+        api_rush["releaseTime"] = panel.evaluate("async()=>{const r=await import('../rules.js');return r.chinaTime(Date.now()+2000)}")
         send("START", mode="rush", config=api_rush)
         api_result = wait_for(lambda s: not s["task"]["active"], timeout=30)["task"]
         checked("api rush succeeds through real extension WebCrypto", api_result["status"] == "success")
