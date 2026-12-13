@@ -69,7 +69,8 @@ with tempfile.TemporaryDirectory() as prof,sync_playwright() as p:
         assert page.locator("#campus option").count()==6
         page.select_option("#sport",label="篮球")
         page.select_option("#venue",label="南区体育馆")
-        click("today")
+        assert page.locator("#today").count()==0
+        assert "~" in page.input_value("#dates")
         page.fill("#dates",date+"~"+date)
         page.fill("#interval","33")
         click("sync")
@@ -77,7 +78,6 @@ with tempfile.TemporaryDirectory() as prof,sync_playwright() as p:
         assert page.input_value("#dates")==date+"~"+date
         assert page.input_value("#interval")=="33"
         assert page.locator('#fields [aria-pressed=true]').count()==2
-        click("today")
         click("clear")
         page.locator("#fields button").nth(1).click()
         page.locator("#times button").nth(1).click()
@@ -88,6 +88,7 @@ with tempfile.TemporaryDirectory() as prof,sync_playwright() as p:
         page.reload()
         wait("document.body.dataset.ready")
         page.select_option("#plans",label="南体篮球")
+        assert page.input_value("#dates")==date+"~"+date
         assert page.locator('#fields [aria-pressed=true]').count()==1
         for width in [320,380,1010]:
             page.set_viewport_size({"width":width,"height":910})
@@ -102,21 +103,25 @@ with tempfile.TemporaryDirectory() as prof,sync_playwright() as p:
         page.wait_for_function("()=>document.querySelector('#slots').innerText.includes('场地1-2')")
         assert "ConfirmOrder" not in events
         click("rush")
-        page.locator("#times button").nth(1).click()
+        assert page.locator("#auto").is_hidden()
+        assert page.locator('#fields [aria-pressed=true]').count()==1
+        assert page.locator('#times [aria-pressed=true]').count()==1
         click("clear")
         page.locator("#fields button").nth(1).click()
         page.locator("#fields button").nth(0).click()
         page.fill("#ahead","0")
         page.fill("#release",datetime.now(timezone(timedelta(hours=8))).strftime("%H:%M:%S"))
         click("start")
-        done("发现空位")
-        assert "ConfirmOrder" not in events
-        click("auto")
-        click("start")
         done("已核实订单")
         assert events.count("ConfirmOrder")==1
+        logs_text=page.locator("#logs").text_content() or ""
+        assert 0<=logs_text.index("开始定时抢场")<logs_text.index("已核实抢场成功")
         ctx.new_page().goto(link)
         click("monitor")
+        assert page.locator('#fields [aria-pressed=true]').count()==2
+        assert page.locator('#times [aria-pressed=true]').count()==1
+        assert not page.is_checked("#auto")
+        page.locator("#fields button").nth(0).click()
         click("auto")
         click("start")
         wait("document.querySelector('#badge').textContent==='已核实订单' && document.querySelector('#message').textContent.includes('待付款')")

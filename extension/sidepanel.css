@@ -40,5 +40,4 @@ footer{text-align:center;margin:18px 0 8px}
 @media(min-width:760px){body{padding:22px 26px}main{grid-template-columns:1.12fr 1fr;gap:18px}section{padding:19px}.column{gap:16px}}
 @media(max-width:370px){body{padding:8px}section{padding:11px}.pair{gap:5px}button{padding:7px 5px}.row{gap:5px}}
 #summary{font-size:13px;padding:10px 12px;white-space:pre-line;overflow-wrap:anywhere;background:#f0f7f5;border-radius:10px;line-height:1.8}
-input[readonly]{background:#f4f7f6;color:#547270}
 @media(min-width:760px) and (min-height:780px){.column:last-child{position:sticky;top:10px}}

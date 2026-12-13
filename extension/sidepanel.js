@@ -1,9 +1,9 @@
-import {chinaDate,chinaTime,addDays,parseDates,validateConfig} from "./rules.js";
+import {chinaDate,chinaTime,addDays,defaultDateText,parseDates,validateConfig} from "./rules.js";
 const $=id=>document.getElementById(id);
 const unique=items=>[...new Set(items)];
 const storage=chrome.storage.local;
 let venues=[],store={},mode="monitor",profile=null,fields=[],times=[],groups=[],active=false,busy=false,cooling=false;
-let configKey="",logText="",syncing=false;
+let configKey="",logText="",syncing=false,useDefaultDates=true;
 async function rpc(type,params={}){
   const reply=await chrome.runtime.sendMessage({type,...params});
   if(!reply?.ok)throw Error(reply?.error||"请重新打开助手");
@@ -35,22 +35,31 @@ function catalog(want={}){
 }
 function draft(){
   return {campus:$("campus").value,sport:$("sport").value,venue:$("venue").value,mode,fields,times,
-    today:$("today").checked,dateText:$("today").checked?chinaDate():$("dates").value,interval:Number($("interval").value),ahead:Number($("ahead").value),
+    useDefaultDates,dateText:useDefaultDates?defaultDateText():$("dates").value,interval:Number($("interval").value),ahead:Number($("ahead").value),
     releaseTime:$("release").value.length===5?$("release").value+":00":$("release").value,autoOrder:$("auto").checked};
 }
 function persist(){
   if(!configKey)return;
   const value=draft();
-  if(profile)store.defaults[configKey]=value;
+  if(profile){store.defaults[configKey]=value;delete store.defaults[configKey+"/monitor"];delete store.defaults[configKey+"/rush"];}
   store.last=value;
   storage.set({sportsPrefs:store}).catch(e=>error(e.message));
 }
 function load(plan){
   const v=current(),motion=v?.motions.find(m=>m.name===$("sport").value);
-  configKey=motion?[v.id,motion.id,mode].join("/"): "";
-  const key=[v?.id,motion?.id].join("/");
+  const key=motion?[v.id,motion.id].join("/"):"";
+  configKey=key;
   profile=store.grids[key]||null;
-  const prefs=plan||store.defaults[configKey]||{};
+  let prefs=plan||store.defaults[configKey];
+  if(!prefs&&key){
+    const m=store.defaults[key+"/monitor"],r=store.defaults[key+"/rush"];
+    if(m||r){
+      const cur=mode==="rush"?r:m,other=mode==="rush"?m:r;
+      const picked=cur?.times?.length?cur:(other?.times?.length?other:cur||other||{});
+      prefs={...r,...m,autoOrder:m?.autoOrder??false,ahead:r?.ahead??m?.ahead,releaseTime:r?.releaseTime||m?.releaseTime,fields:picked.fields,times:picked.times};
+    }
+  }
+  prefs=prefs||{};
   const ids=profile?.fields.map(f=>f.id)||[];
   fields=(prefs.fields||ids).filter(id=>ids.includes(id));
   times=(prefs.times||[]).filter(t=>profile?.periods.includes(t));
@@ -59,8 +68,8 @@ function load(plan){
     const indoor=f=>/^场地[67]$/.test(f.name);
     groups=["室内场","室外场"].map((name,i)=>({name,ids:profile.fields.filter(f=>indoor(f)===(i===0)).map(f=>f.id)}));
   }
-  $("today").checked=prefs.today??!prefs.dateText;
-  $("dates").value=$("today").checked?chinaDate():prefs.dateText||chinaDate();
+  useDefaultDates=prefs.useDefaultDates??(prefs.today===true||!prefs.dateText||prefs.dateText===chinaDate());
+  $("dates").value=useDefaultDates?defaultDateText():prefs.dateText;
   $("interval").value=prefs.interval??20;
   $("ahead").value=prefs.ahead??7;
   $("release").value=prefs.releaseTime||"12:00:00";
@@ -73,8 +82,8 @@ function load(plan){
   $("monitorBox").hidden=mode!=="monitor";$("rushBox").hidden=mode!=="rush";
   for(const item of ["monitor","rush"])$(item).setAttribute("aria-pressed",String(mode===item));
   $("start").textContent=mode==="rush"?"开始抢场":"开始监控";
-  $("autoText").textContent=mode==="rush"?"按优先级直连提交订单":"仅一个匹配场次时直连提交";
-  $("strategy").textContent=profile&&!profile.direct?"该排期含特殊名额或字段，仅提醒，请在学校页面下单。":"默认只提醒。启用提交前请核对场馆须知及收费标准，成功后请自行付款。";
+  $("strategy").textContent=profile&&!profile.direct?(mode==="rush"?"该排期含特殊名额或字段，不支持直连下单，请改用空场监控提醒并在学校页面预约。":"该排期含特殊名额或字段，仅提醒，请在学校页面下单。"):
+    (mode==="rush"?"按优先级自动直连提交订单。启动前请核对场馆须知及收费标准，成功后请自行付款。":"默认只提醒。启用提交前请核对场馆须知及收费标准，成功后请自行付款。");
   renderGroups();renderChoices();lock();tick();
 }
 function renderGroups(){
@@ -113,9 +122,8 @@ function lock(){
   $("refresh").disabled=frozen||cooling;
   $("stop").disabled=!active;
   $("sync").disabled=frozen||!configKey||cooling;
-  $("start").disabled=frozen||!profile||cooling;
+  $("start").disabled=frozen||!profile||cooling||(mode==="rush"&&!profile.direct);
   $("auto").disabled=frozen||!profile?.direct;
-  $("dates").readOnly=$("today").checked;
   $("open").disabled=!configKey||busy;
 }
 async function work(fn){
@@ -163,7 +171,7 @@ function plans(){
 }
 function tick(){
   $("clock").textContent="北京 "+chinaTime();
-  if($("today").checked&&!active)$("dates").value=chinaDate();
+  if(useDefaultDates&&!active&&document.activeElement!==$("dates"))$("dates").value=defaultDateText();
   const n=Number($("ahead").value);
   $("target").textContent=Number.isInteger(n)&&n>=0&&n<=365?"目标日期 "+addDays(chinaDate(),n)+" · 开始后尝试 60 秒":"请填写有效天数";
 }
@@ -178,8 +186,14 @@ function render(state){
   $("last").textContent=t?.lastCheck?chinaTime(t.lastCheck):"尚未检查";
   $("slots").textContent=t?.slots?.map(s=>[s.date,s.period||s.hour,s.court,s.price!=null?"¥"+s.price:""].join(" ")).join("\n")||"暂无匹配场次";
   const records=t?.logs||state.lastRush?.logs||[];
-  logText=records.map(l=>l.time+"  "+l.text).join("\n");
-  $("logs").textContent=records.slice().reverse().map(l=>l.time+"  "+l.text).join("\n")||"等待开始";
+  const nextLogText=records.map(l=>l.time+"  "+l.text).join("\n");
+  const logsEl=$("logs");
+  if(nextLogText!==logText||!logsEl.textContent){
+    const follow=!logsEl.textContent||logsEl.scrollHeight-logsEl.scrollTop-logsEl.clientHeight<40;
+    logText=nextLogText;
+    logsEl.textContent=logText||"等待开始";
+    if(follow)logsEl.scrollTop=logsEl.scrollHeight;
+  }
   lock();
 }
 async function state(){
@@ -195,8 +209,9 @@ async function init(){
   plans();catalog(store.last);await state();
   for(const id of ["campus","sport","venue"])on(id,()=>{catalog();persist();},"change");
   for(const id of ["monitor","rush"])on(id,()=>{mode=id;load();persist();});
-  for(const id of ["interval","ahead","dates","release","auto"])on(id,()=>{persist();tick();},"change");
-  on("today",()=>{lock();tick();persist();},"change");
+  for(const id of ["interval","ahead","release","auto"])on(id,()=>{persist();tick();},"change");
+  on("dates",()=>{useDefaultDates=false;persist();},"input");
+  on("dates",()=>{if(!$("dates").value.trim()){useDefaultDates=true;$("dates").value=defaultDateText();}else useDefaultDates=false;persist();tick();},"change");
   on("clearTimes",()=>{times=[];renderChoices();persist();});
   on("login",()=>tab());on("open",()=>tab(selection()));
   on("sync",()=>work(sync));on("refresh",()=>work(refresh));

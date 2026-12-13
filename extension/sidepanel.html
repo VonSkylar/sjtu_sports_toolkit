@@ -29,12 +29,12 @@
 </div>
 <div class="column">
 <section><div class="tabs"><button id="monitor">空场监控</button><button id="rush">定时抢场</button></div>
-<div id="monitorBox"><label>监控日期<input id="dates" placeholder="YYYY-MM-DD 或日期范围"></label>
-<label class="check"><input id="today" type="checkbox" checked>启动时使用北京时间当天</label><small>多个日期用逗号分隔，范围用 ~ 连接，最多 8 天。每轮检查一个日期。</small>
-<label>检查间隔（秒）<input type="number" id="interval" min="10" value="20"></label></div>
+<div id="monitorBox"><label>监控日期<input id="dates" placeholder="YYYY-MM-DD~YYYY-MM-DD"></label>
+<small>默认按北京时间滚动更新 7 或 8 天。手填日期会固定，支持单日、多日（逗号分隔）或日期范围（~ 连接），最多 8 天。每轮检查一个日期。</small>
+<label>检查间隔（秒）<input type="number" id="interval" min="10" value="20"></label>
+<label class="check"><input type="checkbox" id="auto">仅一个匹配场次时直连提交</label></div>
 <div id="rushBox" hidden><div class="pair"><label>提前天数<input id="ahead" type="number" min="0" max="365" value="7"></label><label>今天开始时间<input id="release" type="time" step="1" value="12:00:00"></label></div>
 <small id="target"></small></div>
-<label class="check"><input type="checkbox" id="auto"><span id="autoText"></span></label>
 <small id="strategy"></small>
 <div id="summary"></div><div class="row"><button id="start" class="primary">开始监控</button><button id="stop" disabled>停止任务</button></div>
 <p id="error" role="alert" hidden></p>

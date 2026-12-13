@@ -126,14 +126,15 @@ export function registerVenue({id,name,motion}) {
   return key;
 }
 function sportsConfig(mode,value,now) {
-  const {sports,fields,times,autoOrder}=value;
+  const {sports,fields,times}=value;
+  const autoOrder=mode==="rush"?true:value.autoOrder===true;
   const venue=registerVenue(sports);
   if(!Array.isArray(fields)||!fields.length||new Set(fields).size!==fields.length||
      !fields.every(id=>sports.fields.some(f=>f.id===id))) throw Error("请重新选择场地");
   if(!Array.isArray(times)||!times.length||new Set(times).size!==times.length||
      !times.every(t=>sports.periods.includes(t))) throw Error("请重新选择时段");
   if(autoOrder && !sports.direct) throw Error("此项目仅支持提醒，请在学校页面完成预约");
-  const base={sports,venue,fields,times,autoOrder:autoOrder===true,submitMode:"api"};
+  const base={sports,venue,fields,times,autoOrder,submitMode:"api"};
   if(mode==="monitor"){
     const interval=Number(value.interval);
     if(!Number.isInteger(interval)||interval<MIN_CHECK_INTERVAL_SECONDS||interval>86400) throw Error("检查间隔应为 10 至 86400 秒");

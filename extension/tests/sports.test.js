@@ -70,13 +70,26 @@ test("通用预约独立于网球默认值，恢复后台后不会切到网球",
   assert.equal(e.apiSubmits,1);
   assert.equal(e.trace.find(x=>x.action==="api_submit").slot.court,"场地1-2");
 });
-test("仅提醒与特殊场次不发送下单请求",async()=>{
-  for(const autoOrder of [true,false]){
-    const e=environment();e.apiCandidates=[{...candidates[0],direct:!autoOrder}];
-    await e.controller.start("rush",{...raw,autoOrder});
-    await e.until(()=>!e.controller.task.active);
-    assert.equal(e.controller.task.status,"found");assert.equal(e.apiSubmits,0);
-  }
+test("仅提醒与特殊场次不发送下单请求，定时抢场始终直连下单",async()=>{
+  const rushAuto=environment();
+  rushAuto.apiCandidates=candidates;
+  await rushAuto.controller.start("rush",{...raw,autoOrder:false});
+  await rushAuto.until(()=>!rushAuto.controller.task.active);
+  assert.equal(rushAuto.controller.task.status,"success");
+  assert.equal(rushAuto.apiSubmits,1);
+
+  const special=environment();
+  special.apiCandidates=[{...candidates[0],direct:false}];
+  await special.controller.start("rush",raw);
+  await special.until(()=>!special.controller.task.active);
+  assert.equal(special.controller.task.status,"found");
+  assert.equal(special.apiSubmits,0);
+
+  const mon=environment();
+  mon.apiCandidates=[candidates[0]];
+  await mon.controller.start("monitor",{...raw,interval:20,dateText:"2026-11-01",autoOrder:false});
+  await mon.until(()=>mon.controller.task.slots.length);
+  assert.equal(mon.apiSubmits,0);
 });
 test("验证码或服务器结果不明确时不允许按网球页面点击",async()=>{
   for(const responseKind of ["captcha","unknown","taken_or_other"]){
