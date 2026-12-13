@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "通用抢场器",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "在浏览器侧边栏查询上海交通大学体育场馆排期、监控空位，可按设置定时提交个人预约。非校方官方扩展。",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "alarms", "sidePanel", "notifications", "offscreen"],

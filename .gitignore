@@ -13,3 +13,15 @@ build/
 dist/
 *.egg-info/
 .pytest_cache/
+.venv/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.har
+*.crx
+gha-creds-*.json
+credentials*.json
+service-account*.json
+node_modules/

@@ -78,7 +78,7 @@ jobs:
           fi
           for setting in CWS_WORKLOAD_IDENTITY_PROVIDER CWS_SERVICE_ACCOUNT CWS_PUBLISHER_ID; do
             if [[ -z "${!setting}" ]]; then
-              echo "::error::Set repository variable $setting. See README.md."
+              echo "::error::Set repository variable $setting. See CONTRIBUTING.md."
               exit 1
             fi
           done

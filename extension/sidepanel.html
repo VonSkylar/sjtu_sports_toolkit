@@ -1,49 +1,161 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>通用抢场器</title><link rel="stylesheet" href="sidepanel.css"></head>
-<body>
-<header><img class="logo" src="icons/icon48.png" alt="">
-<div><h1>通用抢场器</h1><small>上海交大 · 个人预约</small></div></header>
-<main>
-<div class="column">
-<section>
-<div class="row"><h2>预约地点</h2><button id="refresh">刷新目录</button></div>
-<div class="pair"><label>校区<select id="campus"></select></label><label>项目<select id="sport"></select></label></div>
-<label>场馆<select id="venue"></select></label>
-<div class="row"><small id="hours"></small><button id="open">学校预约页 ↗</button></div>
-<div class="row"><button id="sync" class="soft">读取场地与排期</button><button id="login">学校登录 ↗</button></div>
-<p id="info" role="status"></p>
-</section>
-<section><div class="row"><h2>常用方案</h2><button id="remove">删除</button></div>
-<select id="plans" aria-label="载入常用方案"></select>
-<div class="row"><input id="plan" placeholder="方案名称" aria-label="方案名称" maxlength="32"><button id="save">保存方案</button></div></section>
-<section id="grid" hidden>
-<div class="row"><h2 id="fieldTitle">场地优先级</h2><small id="fieldCount"></small></div>
-<div class="row tools"><button id="all">全选</button><button id="inverse">反选</button><button id="clear">清空</button><select id="groups" aria-label="场地分组"></select></div>
-<div id="fields" class="choices"></div>
-<div class="row"><input id="group" maxlength="20" aria-label="分组名称" placeholder="分组名称"><button id="addGroup">存为分组</button><button id="delGroup">删除</button></div>
-<small>先清空，再按偏好顺序点选。抢场时先按时段排序，同一时段按场地顺序尝试。</small>
-<div class="row"><h2>时段优先级</h2><button id="clearTimes">清空时段</button></div><div id="times" class="choices"></div>
-<small id="sample"></small>
-</section>
-</div>
-<div class="column">
-<section><div class="tabs"><button id="monitor">空场监控</button><button id="rush">定时抢场</button></div>
-<div id="monitorBox"><label>监控日期<input id="dates" placeholder="YYYY-MM-DD~YYYY-MM-DD"></label>
-<small>默认按北京时间滚动更新 7 或 8 天。手填日期会固定，支持单日、多日（逗号分隔）或日期范围（~ 连接），最多 8 天。每轮检查一个日期。</small>
-<label>检查间隔（秒）<input type="number" id="interval" min="10" value="20"></label>
-<label class="check"><input type="checkbox" id="auto">仅一个匹配场次时直连提交</label></div>
-<div id="rushBox" hidden><div class="pair"><label>提前天数<input id="ahead" type="number" min="0" max="365" value="7"></label><label>今天开始时间<input id="release" type="time" step="1" value="12:00:00"></label></div>
-<small id="target"></small></div>
-<small id="strategy"></small>
-<div id="summary"></div><div class="row"><button id="start" class="primary">开始监控</button><button id="stop" disabled>停止任务</button></div>
-<p id="error" role="alert" hidden></p>
-</section>
-<section class="status" aria-live="polite"><div class="row"><h2 id="badge">准备就绪</h2><span id="clock"></span></div><div id="message"></div>
-<div class="row"><button id="resume" hidden>检查并继续</button><button id="quiet" hidden>停止报警</button></div></section>
-<section><div class="row"><h2>匹配场次</h2><small id="last"></small></div><div id="slots"></div></section>
-<section><div class="row"><h2>运行记录</h2><button id="copy">复制日志</button></div><div id="logs" role="log"></div></section>
-</div>
-</main>
-<footer>北京时间 · 设置保存在本机 · 请保持浏览器和预约页打开</footer>
-<script type="module" src="sidepanel.js"></script></body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>通用抢场器</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header>
+      <img class="logo" src="icons/icon48.png" alt="" />
+      <div>
+        <h1>通用抢场器</h1>
+        <small>上海交大 · 个人预约</small>
+      </div>
+    </header>
+    <main>
+      <div class="column">
+        <section>
+          <div class="row">
+            <h2>预约地点</h2>
+            <button id="refresh">刷新目录</button>
+          </div>
+          <div class="pair">
+            <label>
+              校区
+              <select id="campus"></select>
+            </label>
+            <label>
+              项目
+              <select id="sport"></select>
+            </label>
+          </div>
+          <label>
+            场馆
+            <select id="venue"></select>
+          </label>
+          <div class="row">
+            <small id="hours"></small>
+            <button id="open">打开预约页 ↗</button>
+          </div>
+          <div class="row">
+            <button id="sync" class="soft">读取场地与排期</button>
+            <button id="cancelWait" hidden>取消等待</button>
+          </div>
+          <p id="info" role="status"></p>
+        </section>
+        <section>
+          <div class="row">
+            <h2>常用方案</h2>
+            <button id="remove">删除</button>
+          </div>
+          <select id="plans" aria-label="载入常用方案"></select>
+          <div class="row">
+            <input id="plan" placeholder="方案名称" aria-label="方案名称" maxlength="32" />
+            <button id="save">保存方案</button>
+          </div>
+        </section>
+        <section id="grid" hidden>
+          <div class="row">
+            <h2 id="fieldTitle">场地优先级</h2>
+            <small id="fieldCount"></small>
+          </div>
+          <div class="row tools">
+            <button id="all">全选</button>
+            <button id="inverse">反选</button>
+            <button id="clear">清空</button>
+            <select id="groups" aria-label="场地分组"></select>
+          </div>
+          <div id="fields" class="choices"></div>
+          <div class="row">
+            <input id="group" maxlength="20" aria-label="分组名称" placeholder="分组名称" />
+            <button id="addGroup">存为分组</button>
+            <button id="delGroup">删除</button>
+          </div>
+          <small>先清空，再按偏好顺序点选。抢场时先按时段排序，同一时段按场地顺序尝试。</small>
+          <div class="row">
+            <h2>时段优先级</h2>
+            <button id="clearTimes">清空时段</button>
+          </div>
+          <small id="capacity" hidden></small>
+          <div id="times" class="choices"></div>
+          <small id="sample"></small>
+        </section>
+      </div>
+      <div class="column">
+        <section>
+          <div class="tabs">
+            <button id="monitor">空场监控</button>
+            <button id="rush">定时抢场</button>
+          </div>
+          <div id="monitorBox">
+            <label>
+              监控日期
+              <input id="dates" placeholder="YYYY-MM-DD~YYYY-MM-DD" />
+            </label>
+            <small>
+              默认按北京时间滚动更新 7 或 8 天。手填日期会固定，支持单日、多日（逗号分隔）或日期范围（~
+              连接），最多 8 天。每轮检查一个日期。
+            </small>
+            <label>
+              检查间隔（秒）
+              <input type="number" id="interval" min="10" value="20" />
+            </label>
+            <label class="check">
+              <input type="checkbox" id="auto" />
+              仅一个匹配场次时直连提交
+            </label>
+          </div>
+          <div id="rushBox" hidden>
+            <div class="pair">
+              <label>
+                提前天数
+                <input id="ahead" type="number" min="0" max="365" value="7" />
+              </label>
+              <label>
+                今天开始时间
+                <input id="release" type="time" step="1" value="12:00:00" />
+              </label>
+            </div>
+            <small id="target"></small>
+          </div>
+          <small id="strategy"></small>
+          <div id="summary"></div>
+          <div class="row">
+            <button id="start" class="primary">开始监控</button>
+            <button id="stop" disabled>停止任务</button>
+          </div>
+          <p id="error" role="alert" hidden></p>
+        </section>
+        <section class="status" aria-live="polite">
+          <div class="row">
+            <h2 id="badge">准备就绪</h2>
+            <span id="clock"></span>
+          </div>
+          <div id="message"></div>
+          <div class="row">
+            <button id="resume" hidden>检查并继续</button>
+            <button id="quiet" hidden>停止报警</button>
+          </div>
+        </section>
+        <section>
+          <div class="row">
+            <h2>匹配场次</h2>
+            <small id="last"></small>
+          </div>
+          <div id="slots"></div>
+        </section>
+        <section>
+          <div class="row">
+            <h2>运行记录</h2>
+            <button id="copy">复制日志</button>
+          </div>
+          <div id="logs" role="log"></div>
+        </section>
+      </div>
+    </main>
+    <footer>北京时间 · 设置保存在本机 · 请保持浏览器和预约页打开</footer>
+    <script type="module" src="sidepanel.js"></script>
+  </body>
+</html>
